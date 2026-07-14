@@ -18,7 +18,7 @@ package identity
 
 import (
 	"crypto"
-	"crypto/sha256"
+	"crypto/sha1"
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
@@ -761,7 +761,7 @@ func getUniqueCerts(certs []*x509.Certificate) []*x509.Certificate {
 	var keys []string
 
 	for _, cert := range certs {
-		hash := sha256.Sum256(cert.Raw)
+		hash := sha1.Sum(cert.Raw)
 		fp := string(hash[:])
 		if _, exists := set[fp]; !exists {
 			set[fp] = cert
@@ -783,7 +783,7 @@ func getUniqueCas(certs []*x509.Certificate) []*x509.Certificate {
 
 	for _, cert := range certs {
 		if cert.IsCA {
-			hash := sha256.Sum256(cert.Raw)
+			hash := sha1.Sum(cert.Raw)
 			fp := string(hash[:])
 			if _, exists := set[fp]; !exists {
 				set[fp] = cert

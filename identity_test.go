@@ -22,7 +22,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/sha256"
+	"crypto/sha1"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -437,9 +437,9 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 	t.Run("has the correct server certificates", func(t *testing.T) {
 		serverTlsCerts := id.ServerCert()
 
-		childCert2Print := fmt.Sprintf("%x", sha256.Sum256(childCert2Der))
-		childCert3Print := fmt.Sprintf("%x", sha256.Sum256(childCert3Der))
-		childCert4Print := fmt.Sprintf("%x", sha256.Sum256(childCert4Der))
+		childCert2Print := fmt.Sprintf("%x", sha1.Sum(childCert2Der))
+		childCert3Print := fmt.Sprintf("%x", sha1.Sum(childCert3Der))
+		childCert4Print := fmt.Sprintf("%x", sha1.Sum(childCert4Der))
 
 		certsToKeys := map[string]*ecdsa.PrivateKey{
 			childCert2Print: childKey2.(*ecdsa.PrivateKey),
@@ -454,7 +454,7 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 		}
 
 		for _, cert := range serverTlsCerts {
-			curPrint := fmt.Sprintf("%x", sha256.Sum256(cert.Leaf.Raw))
+			curPrint := fmt.Sprintf("%x", sha1.Sum(cert.Leaf.Raw))
 			if certsToKeys[curPrint].Equal(cert.PrivateKey) {
 				foundServerCerts[curPrint] = true
 			}
@@ -472,18 +472,18 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 			chainMap := map[string][]string{}
 
 			for _, chain := range chains {
-				leafPrint := fmt.Sprintf("%x", sha256.Sum256(chain[0].Raw))
+				leafPrint := fmt.Sprintf("%x", sha1.Sum(chain[0].Raw))
 				for i, cert := range chain {
 					if i == 0 {
 						continue
 					}
-					chainMap[leafPrint] = append(chainMap[leafPrint], fmt.Sprintf("%x", sha256.Sum256(cert.Raw)))
+					chainMap[leafPrint] = append(chainMap[leafPrint], fmt.Sprintf("%x", sha1.Sum(cert.Raw)))
 				}
 			}
-			cert2Print := fmt.Sprintf("%x", sha256.Sum256(childCert2Der))
-			cert3Print := fmt.Sprintf("%x", sha256.Sum256(childCert3Der))
-			cert4Print := fmt.Sprintf("%x", sha256.Sum256(childCert4Der))
-			parentPrint := fmt.Sprintf("%x", sha256.Sum256(parentDer))
+			cert2Print := fmt.Sprintf("%x", sha1.Sum(childCert2Der))
+			cert3Print := fmt.Sprintf("%x", sha1.Sum(childCert3Der))
+			cert4Print := fmt.Sprintf("%x", sha1.Sum(childCert4Der))
+			parentPrint := fmt.Sprintf("%x", sha1.Sum(parentDer))
 
 			expectedMap := map[string][]string{
 				cert2Print: {parentPrint},
@@ -506,13 +506,13 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 			var actualCerts []string
 
 			for _, cert := range clientChain {
-				actualCerts = append(actualCerts, fmt.Sprintf("%x", sha256.Sum256(cert.Raw)))
+				actualCerts = append(actualCerts, fmt.Sprintf("%x", sha1.Sum(cert.Raw)))
 			}
 
 			var expectedCerts []string
 
 			for _, tlsCert := range id.Cert().Certificate {
-				expectedCerts = append(expectedCerts, fmt.Sprintf("%x", sha256.Sum256(tlsCert)))
+				expectedCerts = append(expectedCerts, fmt.Sprintf("%x", sha1.Sum(tlsCert)))
 			}
 
 			req.Len(actualCerts, 2)
@@ -530,7 +530,7 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 			var actualCerts []string
 
 			for _, cert := range serverChain {
-				actualCerts = append(actualCerts, fmt.Sprintf("%x", sha256.Sum256(cert.Raw)))
+				actualCerts = append(actualCerts, fmt.Sprintf("%x", sha1.Sum(cert.Raw)))
 			}
 
 			var expectedCerts []string
@@ -538,7 +538,7 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 			req.NoError(err)
 
 			for _, cert := range parsedCerts {
-				expectedCerts = append(expectedCerts, fmt.Sprintf("%x", sha256.Sum256(cert.Raw)))
+				expectedCerts = append(expectedCerts, fmt.Sprintf("%x", sha1.Sum(cert.Raw)))
 			}
 
 			req.Len(actualCerts, 2)
@@ -556,18 +556,18 @@ func Test_LoadIdentityWithAltServerCerts(t *testing.T) {
 			chainMap := map[string][]string{}
 
 			for _, chain := range chains {
-				leafPrint := fmt.Sprintf("%x", sha256.Sum256(chain[0].Raw))
+				leafPrint := fmt.Sprintf("%x", sha1.Sum(chain[0].Raw))
 				for i, cert := range chain {
 					if i == 0 {
 						continue
 					}
-					chainMap[leafPrint] = append(chainMap[leafPrint], fmt.Sprintf("%x", sha256.Sum256(cert.Raw)))
+					chainMap[leafPrint] = append(chainMap[leafPrint], fmt.Sprintf("%x", sha1.Sum(cert.Raw)))
 				}
 			}
 
-			cert3Print := fmt.Sprintf("%x", sha256.Sum256(childCert3Der))
-			cert4Print := fmt.Sprintf("%x", sha256.Sum256(childCert4Der))
-			parentPrint := fmt.Sprintf("%x", sha256.Sum256(parentDer))
+			cert3Print := fmt.Sprintf("%x", sha1.Sum(childCert3Der))
+			cert4Print := fmt.Sprintf("%x", sha1.Sum(childCert4Der))
+			parentPrint := fmt.Sprintf("%x", sha1.Sum(parentDer))
 
 			expectedMap := map[string][]string{
 				cert3Print: {parentPrint},
