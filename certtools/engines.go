@@ -21,9 +21,6 @@ import (
 	"fmt"
 	"github.com/openziti/identity/engines"
 	"net/url"
-
-	_ "github.com/openziti/identity/engines/parsec"
-	_ "github.com/openziti/identity/engines/pkcs11"
 )
 
 func LoadEngineKey(engine string, addr *url.URL) (crypto.PrivateKey, error) {
