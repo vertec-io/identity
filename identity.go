@@ -622,9 +622,21 @@ func (id *ID) GetConfig() *Config {
 
 // GetConfigForClient is used to satisfy tls.Config's GetConfigForClient requirements.
 // Allows servers to have up-to-date CA chains after enrollment extension.
+//
+// The config passed in is shared by every handshake on the listener, so it is never written here.
+// A clone carrying the current CA pool is returned instead; writing config.RootCAs in place raced
+// with concurrent handshakes and with callers cloning the shared config.
 func (id *ID) GetConfigForClient(config *tls.Config, _ *tls.ClientHelloInfo) (*tls.Config, error) {
-	config.RootCAs = id.ca
-	return config, nil
+	id.certLock.RLock()
+	ca := id.ca
+	id.certLock.RUnlock()
+
+	result := config.Clone()
+	result.RootCAs = ca
+	// crypto/tls ignores GetConfigForClient on the returned config; clear it so the clone
+	// cannot be mistaken for the shared listener config.
+	result.GetConfigForClient = nil
+	return result, nil
 }
 
 // queueReload de-duplicates reload attempts within a 1s window.
