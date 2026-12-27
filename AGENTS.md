@@ -8,10 +8,10 @@ Identity loads a ziti identity's keys, certificates and CAs into TLS credentials
 - What the work stands on comes first: an approved design and the components it needs. If one is missing, make that before the feature.
 - Take related issues together and finish them one after another in the same checkout.
 - Hand in small. Name the pieces of a larger piece of work before you start, build and land the first, and open an issue for each of the others that somebody else can do beside you.
-- Commit each piece that works by itself, and land it on `dev`. `main` is what is released, and moves only by a deliberate release of a version that was tried as built.
-- A change is finished when you have used it in the running app as that user would, including what must be refused, and it is on `dev`.
+- Commit each piece that works by itself, and land it on `main`. It is the only branch, and a change lands on it once its own check passes (`landOnOwnTests` in `.factory.json`).
+- A change is finished when you have used it in the running app as that user would, including what must be refused, and it is on `main`.
 - Most changes land without a review and are improved from there. Before landing, one fresh agent reviews a change only if it can let the wrong person in, lose or change saved work, send or show a customer something wrong, or change how releases are made. It gets those risks, not your opinion, and answers with what must be fixed. Fix that and land, without a second round. In doubt, land it.
-- Fix forward. If `dev` is broken, fixing it comes first, whoever broke it.
+- Fix forward. If `main` is broken, fixing it comes first, whoever broke it.
 - If the issue leaves something open, choose what fits its intent best, say so on the issue and keep going. Ask only when you lack access.
 - Before a release, one agent tries to break in.
 
@@ -23,8 +23,7 @@ Identity loads a ziti identity's keys, certificates and CAs into TLS credentials
 
 ## The check
 
-- It runs the steps in `tools/steps.ts` that look at the files you changed. `covers` says which files a step looks at. A new step gets a `covers`, unless it must see every change.
-- `all` runs everything. That happens right after landing and before a release. You don't need it for your own change.
+- It is `check` in `.factory.json`: `go vet ./... && go test ./...`, over the whole module on every change.
 - When it takes longer than your work did, that is worth an issue of its own: name the step and its seconds.
 - Workflows on GitHub start only by hand. The check is what decides.
 
