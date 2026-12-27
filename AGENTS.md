@@ -8,7 +8,7 @@ Identity loads a ziti identity's keys, certificates and CAs into TLS credentials
 - What the work stands on comes first: an approved design and the components it needs. If one is missing, make that before the feature.
 - Take related issues together and finish them one after another in the same checkout.
 - Hand in small. Name the pieces of a larger piece of work before you start, build and land the first, and open an issue for each of the others that somebody else can do beside you.
-- Commit each piece that works by itself, and land it on `main`. It is the only branch, and a change lands on it once its own check passes (`landOnOwnTests` in `.factory.json`).
+- Commit each piece that works by itself, and land it on `main`. It is the only long-lived branch: work goes on a task branch, and a change lands on it once its own check passes (`landOnOwnTests` in `.factory.json`).
 - A change is finished when you have used it in the running app as that user would, including what must be refused, and it is on `main`.
 - Most changes land without a review and are improved from there. Before landing, one fresh agent reviews a change only if it can let the wrong person in, lose or change saved work, send or show a customer something wrong, or change how releases are made. It gets those risks, not your opinion, and answers with what must be fixed. Fix that and land, without a second round. In doubt, land it.
 - Fix forward. If `main` is broken, fixing it comes first, whoever broke it.
