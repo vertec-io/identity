@@ -327,7 +327,6 @@ func Test_Assemble(t *testing.T) {
 		tlsConfig.ClientAuth = tls.NoClientCert
 
 		server := http.Server{
-			Addr: "0.0.0.0:8429",
 			Handler: http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 				_, _ = writer.Write([]byte("hi"))
 			}),
@@ -344,8 +343,15 @@ func Test_Assemble(t *testing.T) {
 			ConnContext:       nil,
 		}
 
+		// Bind before the subtests dial, so they never race the server's listen.
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		req.NoError(err)
+
+		_, port, err := net.SplitHostPort(listener.Addr().String())
+		req.NoError(err)
+
 		go func() {
-			_ = server.ListenAndServeTLS("", "")
+			_ = server.ServeTLS(listener, "", "")
 		}()
 
 		defer func() {
@@ -382,7 +388,7 @@ func Test_Assemble(t *testing.T) {
 		t.Run("can perform a get via localhost", func(t *testing.T) {
 			req := require.New(t)
 
-			resp, err := httpClient.Get("https://localhost:8429")
+			resp, err := httpClient.Get("https://localhost:" + port)
 
 			req.NoError(err)
 			req.Equal(http.StatusOK, resp.StatusCode)
@@ -395,7 +401,7 @@ func Test_Assemble(t *testing.T) {
 		t.Run("can perform a get via 127.0.0.1", func(t *testing.T) {
 			req := require.New(t)
 
-			resp, err := httpClient.Get("https://127.0.0.1:8429")
+			resp, err := httpClient.Get("https://127.0.0.1:" + port)
 
 			req.NoError(err)
 			req.Equal(http.StatusOK, resp.StatusCode)
