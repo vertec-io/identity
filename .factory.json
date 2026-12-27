@@ -1,0 +1,10 @@
+{
+  "check": "go vet ./... && go test ./...",
+  "prefetch": ["go"],
+  "landOnOwnTests": ["main"],
+  "live": {
+    "check": "go vet ./... && go test ./...",
+    "handIn": "go test ./..."
+  },
+  "tests": ["**/*_test.go", "testdata/**"]
+}
