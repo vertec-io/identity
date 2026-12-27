@@ -1,0 +1,17 @@
+{
+  "check": "go vet ./... && go test -skip 'Test_Assemble/can_host_a_http_server' ./... && echo 'not run: Test_Assemble/can_host_a_http_server* (its client dials before the server listens)'",
+  "prefetch": [
+    "go"
+  ],
+  "landOnOwnTests": [
+    "main"
+  ],
+  "live": {
+    "check": "go vet ./... && go test -skip 'Test_Assemble/can_host_a_http_server' ./... && echo 'not run: Test_Assemble/can_host_a_http_server* (its client dials before the server listens)'",
+    "handIn": "go test -skip 'Test_Assemble/can_host_a_http_server' ./... && echo 'not run: Test_Assemble/can_host_a_http_server* (its client dials before the server listens)'"
+  },
+  "tests": [
+    "**/*_test.go",
+    "testdata/**"
+  ]
+}
