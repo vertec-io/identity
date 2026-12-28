@@ -23,7 +23,7 @@ Identity loads a ziti identity's keys, certificates and CAs into TLS credentials
 
 ## The check
 
-- It is `check` in `.factory.json`: `go vet ./... && go test ./...`, over the whole module on every change.
+- It is `check` in `.factory.json`: `go vet ./... && go test ./...`, over the whole module on every change. `live.check` runs the same on `main` after each landing.
 - When it takes longer than your work did, that is worth an issue of its own: name the step and its seconds.
 - Workflows on GitHub start only by hand. The check is what decides.
 
