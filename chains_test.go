@@ -61,9 +61,24 @@ func Test_Assemble(t *testing.T) {
 		req.NoError(err)
 	})
 
+	// Sequential cases share keys, but each case draws a distinct key per certificate.
+	var keys []*rsa.PrivateKey
+	newCaseKeys := func() func() *rsa.PrivateKey {
+		slot := 0
+		return func() *rsa.PrivateKey {
+			if slot == len(keys) {
+				keys = append(keys, freshRSAKey())
+			}
+			key := keys[slot]
+			slot++
+			return key
+		}
+	}
+
 	t.Run("returns 1 chain of 1 cert with 1 root given only 1 leaf all with AKIDs, nil cas", func(t *testing.T) {
 		req := require.New(t)
-		root := newRootCa()
+		nextKey := newCaseKeys()
+		root := newRootCaWithKeys(nextKey)
 		leaf := root.NewLeafWithAKID()
 
 		ret, err := AssembleServerChains([]*x509.Certificate{leaf.cert}, nil)
@@ -77,10 +92,11 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 1 chain of 1 cert with 2 root given only 1 leaf with and without AKIDs, nil cas", func(t *testing.T) {
 		req := require.New(t)
-		root := newRootCa()
+		nextKey := newCaseKeys()
+		root := newRootCaWithKeys(nextKey)
 		leaf := root.NewLeafWithAKID()
 
-		root2 := newRootCa()
+		root2 := newRootCaWithKeys(nextKey)
 		intermediate2 := root2.NewIntermediateWithoutAKID()
 
 		ret, err := AssembleServerChains([]*x509.Certificate{leaf.cert, root2.cert, intermediate2.cert}, nil)
@@ -94,7 +110,8 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 1 chain of 1 cert with 1 root given only 1 leaf all without AKIDs, nil cas", func(t *testing.T) {
 		req := require.New(t)
-		root := newRootCa()
+		nextKey := newCaseKeys()
+		root := newRootCaWithKeys(nextKey)
 		leaf := root.NewLeafWithoutAKID()
 
 		ret, err := AssembleServerChains([]*x509.Certificate{leaf.cert}, nil)
@@ -108,11 +125,12 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 2 chains for two different CAs all with AKIDs, nil cas", func(t *testing.T) {
 		req := require.New(t)
+		nextKey := newCaseKeys()
 
-		root1 := newRootCa()
+		root1 := newRootCaWithKeys(nextKey)
 		leaf1 := root1.NewLeafWithAKID()
 
-		root2 := newRootCa()
+		root2 := newRootCaWithKeys(nextKey)
 		intermediate2 := root2.NewIntermediateWithAKID()
 		leaf2 := intermediate2.NewLeafWithAKID()
 
@@ -137,11 +155,12 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 2 chains for two different CAs all without AKIDs, nil cas", func(t *testing.T) {
 		req := require.New(t)
+		nextKey := newCaseKeys()
 
-		root1 := newRootCa()
+		root1 := newRootCaWithKeys(nextKey)
 		leaf1 := root1.NewLeafWithoutAKID()
 
-		root2 := newRootCa()
+		root2 := newRootCaWithKeys(nextKey)
 		intermediate2 := root2.NewIntermediateWithoutAKID()
 		leaf2 := intermediate2.NewLeafWithoutAKID()
 
@@ -166,15 +185,16 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 1 chain for ca>intermediate>leaf + random intermediates and CAs with AKIDs, nil cas", func(t *testing.T) {
 		req := require.New(t)
+		nextKey := newCaseKeys()
 
-		root1 := newRootCa()
+		root1 := newRootCaWithKeys(nextKey)
 		intermediate1 := root1.NewIntermediateWithAKID()
 
-		root2 := newRootCa()
+		root2 := newRootCaWithKeys(nextKey)
 		intermediate2 := root2.NewIntermediateWithAKID()
 		leaf2 := intermediate2.NewLeafWithAKID()
 
-		root3 := newRootCa()
+		root3 := newRootCaWithKeys(nextKey)
 		intermediate3 := root3.NewIntermediateWithAKID()
 
 		ret, err := AssembleServerChains([]*x509.Certificate{root1.cert, intermediate1.cert, root2.cert, intermediate2.cert, leaf2.cert, intermediate3.cert}, nil)
@@ -192,8 +212,9 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 1 chain ca>intermediate>leaf with mixed AKID/no AKID, nil cas", func(t *testing.T) {
 		req := require.New(t)
+		nextKey := newCaseKeys()
 
-		root1 := newRootCa()
+		root1 := newRootCaWithKeys(nextKey)
 		intermediate1 := root1.NewIntermediateWithoutAKID()
 		leaf1 := intermediate1.NewLeafWithAKID()
 
@@ -213,16 +234,17 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 1 chain for ca>intermediate>leaf + random intermediates, leafs and CAs as cas", func(t *testing.T) {
 		req := require.New(t)
+		nextKey := newCaseKeys()
 
-		root1 := newRootCa()
+		root1 := newRootCaWithKeys(nextKey)
 		intermediate1 := root1.NewIntermediateWithAKID()
 		leaf1 := intermediate1.NewLeafWithoutAKID()
 
-		root2 := newRootCa()
+		root2 := newRootCaWithKeys(nextKey)
 		intermediate2 := root2.NewIntermediateWithAKID()
 		leaf2 := intermediate2.NewLeafWithAKID()
 
-		root3 := newRootCa()
+		root3 := newRootCaWithKeys(nextKey)
 		intermediate3 := root3.NewIntermediateWithAKID()
 
 		ret, err := AssembleServerChains(
@@ -242,16 +264,17 @@ func Test_Assemble(t *testing.T) {
 
 	t.Run("returns 2 chains for ca>intermediate>leaf + random intermediates, and CAs as cas", func(t *testing.T) {
 		req := require.New(t)
+		nextKey := newCaseKeys()
 
-		root1 := newRootCa()
+		root1 := newRootCaWithKeys(nextKey)
 		intermediate1 := root1.NewIntermediateWithAKID()
 		leaf1 := intermediate1.NewLeafWithoutAKID()
 
-		root2 := newRootCa()
+		root2 := newRootCaWithKeys(nextKey)
 		intermediate2 := root2.NewIntermediateWithAKID()
 		leaf2 := intermediate2.NewLeafWithAKID()
 
-		root3 := newRootCa()
+		root3 := newRootCaWithKeys(nextKey)
 		intermediate3 := root3.NewIntermediateWithAKID()
 
 		ret, err := AssembleServerChains(
@@ -424,15 +447,24 @@ type certPair struct {
 
 type testCa struct {
 	certPair
+	nextKey func() *rsa.PrivateKey
 }
 
-func newRootCa() *testCa {
-	currentSerial++
-
-	rootKey, err := rsa.GenerateKey(rand.Reader, 4096)
+func freshRSAKey() *rsa.PrivateKey {
+	key, err := rsa.GenerateKey(rand.Reader, 4096)
 	if err != nil {
 		panic(err)
 	}
+	return key
+}
+
+func newRootCa() *testCa {
+	return newRootCaWithKeys(freshRSAKey)
+}
+
+func newRootCaWithKeys(nextKey func() *rsa.PrivateKey) *testCa {
+	currentSerial++
+	rootKey := nextKey()
 
 	root := &x509.Certificate{
 		SerialNumber: big.NewInt(currentSerial),
@@ -467,10 +499,11 @@ func newRootCa() *testCa {
 	}
 
 	return &testCa{
-		certPair{
+		certPair: certPair{
 			cert: root,
 			key:  rootKey,
 		},
+		nextKey: nextKey,
 	}
 }
 
@@ -498,10 +531,7 @@ func (ca *testCa) NewIntermediateWithAKID() *testCa {
 		MaxPathLen:            5,
 	}
 
-	intermediateKey, err := rsa.GenerateKey(rand.Reader, 4096)
-	if err != nil {
-		panic(err)
-	}
+	intermediateKey := ca.nextKey()
 
 	intermediateBytes, err := x509.CreateCertificate(rand.Reader, intermediate, ca.cert, &intermediateKey.PublicKey, ca.key)
 
@@ -516,10 +546,11 @@ func (ca *testCa) NewIntermediateWithAKID() *testCa {
 	}
 
 	return &testCa{
-		certPair{
+		certPair: certPair{
 			cert: intermediate,
 			key:  intermediateKey,
 		},
+		nextKey: ca.nextKey,
 	}
 }
 
@@ -546,10 +577,7 @@ func (ca *testCa) NewIntermediateWithoutAKID() *testCa {
 		MaxPathLen:            5,
 	}
 
-	intermediateKey, err := rsa.GenerateKey(rand.Reader, 4096)
-	if err != nil {
-		panic(err)
-	}
+	intermediateKey := ca.nextKey()
 
 	intermediateBytes, err := x509.CreateCertificate(rand.Reader, intermediate, ca.cert, &intermediateKey.PublicKey, ca.key)
 
@@ -564,63 +592,29 @@ func (ca *testCa) NewIntermediateWithoutAKID() *testCa {
 	}
 
 	return &testCa{
-		certPair{
+		certPair: certPair{
 			cert: intermediate,
 			key:  intermediateKey,
 		},
+		nextKey: ca.nextKey,
 	}
 }
 
 func (ca *testCa) NewLeafWithAKID() *certPair {
-	currentSerial++
+	return ca.NewLeaf(ca.nextKey(), func(leaf *x509.Certificate) {
+		leaf.AuthorityKeyId = ca.cert.SubjectKeyId
+	})
+}
 
-	leaf := &x509.Certificate{
-		SerialNumber: big.NewInt(1658),
-		Subject: pkix.Name{
-			CommonName:    "leaf-" + strconv.FormatInt(currentSerial, 10),
-			Organization:  []string{"FAKE, INC."},
-			Country:       []string{"US"},
-			Province:      []string{""},
-			Locality:      []string{"Nowhere"},
-			StreetAddress: []string{"Nowhere Road"},
-			PostalCode:    []string{"55555"},
-		},
-		IPAddresses:    []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback},
-		NotBefore:      time.Now(),
-		NotAfter:       time.Now().AddDate(10, 0, 0),
-		ExtKeyUsage:    []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},
-		KeyUsage:       x509.KeyUsageDigitalSignature,
-		AuthorityKeyId: ca.cert.SubjectKeyId,
-	}
-
-	leafKey, err := rsa.GenerateKey(rand.Reader, 4096)
-	if err != nil {
-		panic(err)
-	}
-
-	leafBytes, err := x509.CreateCertificate(rand.Reader, leaf, ca.cert, &leafKey.PublicKey, ca.key)
-
-	if err != nil {
-		panic(err)
-	}
-
-	leaf, err = x509.ParseCertificate(leafBytes)
-
-	if err != nil {
-		panic(err)
-	}
-
-	return &certPair{
-		cert: leaf,
-		key:  leafKey,
-	}
+func (ca *testCa) NewLeafWithoutAKID() *certPair {
+	return ca.NewLeaf(ca.nextKey())
 }
 
 func (ca *testCa) NewLeaf(leafKey *rsa.PrivateKey, alterCertFuncs ...func(certificate *x509.Certificate)) *certPair {
 	currentSerial++
 
 	leaf := &x509.Certificate{
-		SerialNumber: big.NewInt(1658),
+		SerialNumber: big.NewInt(currentSerial),
 		Subject: pkix.Name{
 			CommonName:    "leaf-" + strconv.FormatInt(currentSerial, 10),
 			Organization:  []string{"FAKE, INC."},
@@ -639,49 +633,6 @@ func (ca *testCa) NewLeaf(leafKey *rsa.PrivateKey, alterCertFuncs ...func(certif
 
 	for _, f := range alterCertFuncs {
 		f(leaf)
-	}
-
-	leafBytes, err := x509.CreateCertificate(rand.Reader, leaf, ca.cert, &leafKey.PublicKey, ca.key)
-
-	if err != nil {
-		panic(err)
-	}
-
-	leaf, err = x509.ParseCertificate(leafBytes)
-
-	if err != nil {
-		panic(err)
-	}
-
-	return &certPair{
-		cert: leaf,
-		key:  leafKey,
-	}
-}
-func (ca *testCa) NewLeafWithoutAKID() *certPair {
-	currentSerial++
-
-	leaf := &x509.Certificate{
-		SerialNumber: big.NewInt(1658),
-		Subject: pkix.Name{
-			CommonName:    "leaf-" + strconv.FormatInt(currentSerial, 10),
-			Organization:  []string{"FAKE, INC."},
-			Country:       []string{"US"},
-			Province:      []string{""},
-			Locality:      []string{"Nowhere"},
-			StreetAddress: []string{"Nowhere Road"},
-			PostalCode:    []string{"55555"},
-		},
-		IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback},
-		NotBefore:   time.Now(),
-		NotAfter:    time.Now().AddDate(10, 0, 0),
-		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},
-		KeyUsage:    x509.KeyUsageDigitalSignature,
-	}
-
-	leafKey, err := rsa.GenerateKey(rand.Reader, 4096)
-	if err != nil {
-		panic(err)
 	}
 
 	leafBytes, err := x509.CreateCertificate(rand.Reader, leaf, ca.cert, &leafKey.PublicKey, ca.key)
